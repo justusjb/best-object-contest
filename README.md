@@ -2,77 +2,60 @@
 
 A small party game for a "bring an object" party. Every guest takes a photo of the object they brought, gives it a title and adds it anonymously. Everyone gets 100 coins to give to their favorite objects. At midnight the stage on the TV reveals the winners with a drumroll.
 
-It runs on one laptop. Guests only need their phone: no app, no account.
+It runs as one small Python server on [Railway](https://railway.com). Guests only need their phone: no app, no account. A phone stays the same guest (same object, same coins) because it remembers its guest card.
 
 ![The stage on the TV: countdown during the party, the winner at the end](docs/stage.jpg)
 
 ![On the phones: join, vote, results](docs/phones.jpg)
 
-## What you need
+## Pages
 
-- A laptop with Python 3.8 or newer. On a Mac, `python3` is usually there already (if not, macOS offers to install it the first time you run it). On Windows, install it from [python.org](https://www.python.org/downloads/) and use `python` instead of `python3`.
-- Nothing else: the whole app is the single file `contest.py`.
-
-## Start
-
-Download `contest.py` (or clone this repo), open a terminal in that folder and run:
-
-```bash
-python3 contest.py
-```
-
-The terminal then shows the links and the admin PIN, and the stage opens in your browser:
-
-| Link | What it is for |
+| Address | What it is for |
 | --- | --- |
-| Guests | The page guests open on their phones. The QR codes on the stage and on the sign lead there. |
-| Stage | Put it on the TV or a projector: countdown, live numbers, QR code and, at the end, the winner reveal. |
-| Admin | Voting end time, Wi-Fi details, closing the voting, removing objects or guests, all results. |
-| Entrance sign | A printable A4 sign with QR codes for the Wi-Fi and the contest. |
+| `/` | The page guests open on their phones. The QR codes on the stage and on the sign lead here. |
+| `/buehne` | The stage: put it on the TV or a projector. Countdown, live numbers, QR code and, at the end, the winner reveal. |
+| `/admin` | Voting end time, closing the voting, test mode, removing objects or guests, all results. Needs the admin PIN. |
+| `/schild` | A printable A4 sign with the QR code (and optionally the Wi-Fi). |
 
-Guests need to be on the same Wi-Fi as the laptop. Keep the laptop plugged in and awake; on a Mac, `caffeinate -di python3 contest.py` keeps it from going to sleep.
+## Deploy on Railway
 
-Options: `--port 8080` uses another port, `--kein-browser` does not open the stage automatically.
+1. Create a new project from this GitHub repo. Railway reads `railway.json` and starts `python src/server.py`.
+2. Add a **volume** to the service and mount it at `/data`. Guests, votes and photos are kept there, so a redeploy loses nothing.
+3. Set the variables of the service:
+   - `DATA_DIR` = `/data`
+   - `ADMIN_PIN` = your PIN, for example 4 digits
+   - optional: `CONTEST_TZ` (default `Europe/Berlin`), used for the default voting end at midnight
+4. Under Settings → Networking add your custom domain, e.g. `contest.example.com`, and create the CNAME record Railway shows at your DNS provider. The QR codes automatically use the address the pages are opened on.
 
-## Guests can't use your Wi-Fi? Online link
+Without `ADMIN_PIN` the server makes up a 4-digit PIN and prints it in the deploy log.
+
+## Run it locally
 
 ```bash
-python3 contest.py --online
+python3 src/server.py
 ```
 
-The app then also puts itself online with a free Cloudflare quick tunnel: no account, no sign-up. The guest link looks like `https://some-random-words.trycloudflare.com`, works on mobile data, and the QR codes switch to it by themselves.
+Then open http://localhost:8000 (guests), http://localhost:8000/buehne and http://localhost:8000/admin. Data goes into `contest_data/` next to `src/`.
 
-This needs the small helper program `cloudflared`. If it is missing, the app prints a one-line command that downloads it into the right folder (on a Mac). Otherwise get it from the [cloudflared releases](https://github.com/cloudflare/cloudflared/releases) and put it next to `contest.py`, or install it with `brew install cloudflared`. On Windows, put `cloudflared.exe` somewhere on your PATH.
+## Testing with one phone: test mode
 
-Good to know:
-
-- The link changes every time you start the app.
-- Quick tunnels come without an uptime guarantee. If the tunnel drops, the app makes a new link by itself and the QR code on the stage follows. Guests then scan again and log back in with their name and guest number.
-- The stage on the laptop uses the local address, so it keeps running even while the tunnel is down.
+Turn on **Test mode** on the admin page. The guest page then shows a bar on top where you can add a new guest or switch back to a guest you played before. That way one phone can add several objects, vote for the others' objects and see each guest's result. Before the party, turn test mode off and use **Reset everything** on the admin page to delete the test guests, photos and votes.
 
 ## How the evening works
 
 1. **Join.** At the entrance guests scan the QR code and enter their first name. They get a guest number and 100 coins.
-2. **Add the object.** Take a photo, give it a title. Objects only show a number, the photo and the title; nobody sees who brought what.
+2. **Add the object.** Take a photo, give it a title. Objects only show a number, the photo and the title; nobody sees who brought what. Guests without an object can still vote.
 3. **Vote.** Guests give their coins to the objects they like, 10 at a time, and can move them around until voting ends. You can't vote for your own object.
 4. **Results.** Voting closes by itself at the set time (default: the next midnight) or earlier with "Close voting" on the stage. Then press "Show results" (or Space) on the stage: 3rd place, 2nd place, drumroll, winner. Only the winners' names are revealed, and everyone sees their own placement on their phone.
 
+If a guest loses their guest card (other browser, private tab, cleared data), they can log back in with their name and guest number.
+
 ## Settings
 
-Most things can be changed on the Admin page while the contest is running: when voting ends, how many winners the stage shows, the Wi-Fi name and password for the sign and the stage, and the guest link.
+Most things can be changed on the Admin page while the contest is running: when voting ends, how many winners the stage shows, the Wi-Fi name and password for the sign and the stage (optional), and the guest link (empty = automatic).
 
-Coins per guest (100), coins per tap (10) and the name of the coins are at the top of `contest.py`. If you work in `src/`, change them in `src/server.py` and rebuild (see below).
+Coins per guest (100), coins per tap (10) and the name of the coins are at the top of `src/server.py`.
 
-## Data
+## Code
 
-Everything is saved in a folder `contest_data` next to `contest.py`: guests, votes and photos. A restart loses nothing. After the party, delete that folder, or use "Reset everything" on the Admin page.
-
-## Changing the app
-
-`contest.py` is built from the files in `src/`: a Python server that only uses the standard library, plus plain HTML, CSS and JavaScript. After changing something there, run
-
-```bash
-python3 build.py
-```
-
-and it writes a new `contest.py`. Some code comments and names are in German.
+`src/server.py` is a Python server that only uses the standard library; the pages are plain HTML, CSS and JavaScript in `src/` and are served as they are. Some code comments and names are in German.

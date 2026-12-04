@@ -5,35 +5,30 @@ BEST OBJECT CONTEST
 A small party server: every guest adds one object (photo and title) and gives
 100 coins to their favorite objects. At midnight the stage shows the winners.
 
-Start:     python3 contest.py
-Options:   --online          also put it online (free Cloudflare link, works without Wi-Fi)
-           --port 8080       use another port (default 8000)
-           --kein-browser    do not open the stage in the browser automatically
+Runs as one Python process, made for Railway (see README.md).
+Start locally:   python3 src/server.py      then open http://localhost:8000
 
-Needs only Python 3.8 or newer, no extra packages.
-Guests, photos and votes are saved in the folder "contest_data" next to this file,
-so nothing is lost when you restart. Delete that folder after the party.
+Environment variables (all optional):
+  PORT          port to listen on (Railway sets this), default 8000
+  DATA_DIR      folder for guests, votes and photos (on Railway: the volume, e.g. /data)
+  ADMIN_PIN     PIN for the admin page and the stage; without it a 4-digit PIN is made up
+                and printed in the log
+  CONTEST_TZ    time zone for the default voting end (next midnight), default Europe/Berlin
 """
 
-import argparse
-import atexit
 import base64
 import datetime as dt
 import json
 import os
-import platform
 import random
 import re
 import secrets
-import shutil
-import socket
-import subprocess
 import sys
 import threading
 import time
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo
 
 # ----------------------------------------------------------------------
 # Settings: feel free to change these
@@ -41,51 +36,49 @@ from urllib.parse import parse_qs, urlparse
 WAEHRUNG = "coins"                      # name of the virtual coins
 BUDGET = 100                            # coins per guest
 SCHRITT = 10                            # coins per tap on + and -
-ZUSCHLAG = "2026-11-22T00:00"           # voting ends (local time); if already past: next midnight
 EHRENPLAETZE = 3                        # number of winners shown on stage
 ERSTE_JURYNUMMER = 101
 
 # ----------------------------------------------------------------------
 BASIS = os.path.dirname(os.path.abspath(__file__))
-DATEN = os.path.join(BASIS, "contest_data")
+DATEN = os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(BASIS), "contest_data")
 BILDER = os.path.join(DATEN, "bilder")
 ZUSTAND = os.path.join(DATEN, "zustand.json")
 
 LOCK = threading.RLock()
 S = {}
-PORT = 8000
+PORT = int(os.environ.get("PORT") or 8000)
+ZEITZONE = ZoneInfo(os.environ.get("CONTEST_TZ") or "Europe/Berlin")
 FEHLVERSUCHE = {}
-_URL_CACHE = {"t": 0.0, "url": ""}
-TUNNEL = {"url": "", "proc": None, "stop": False}
 
 
 def jetzt_ms():
     return int(time.time() * 1000)
 
 
-def lokal_ms(text):
-    return int(dt.datetime.fromisoformat(text).timestamp() * 1000)
-
-
 def naechste_mitternacht_ms():
-    morgen = dt.date.today() + dt.timedelta(days=1)
-    return int(dt.datetime(morgen.year, morgen.month, morgen.day).timestamp() * 1000)
+    morgen = dt.datetime.now(ZEITZONE).date() + dt.timedelta(days=1)
+    return int(dt.datetime(morgen.year, morgen.month, morgen.day, tzinfo=ZEITZONE).timestamp() * 1000)
 
 
 def standard_zuschlag_ms():
-    ms = lokal_ms(ZUSCHLAG)
-    return ms if ms > jetzt_ms() else naechste_mitternacht_ms()
+    return naechste_mitternacht_ms()
+
+
+def admin_pin():
+    return os.environ.get("ADMIN_PIN") or S["pin"]
 
 
 def neuer_zustand():
     return {
-        "pin": "%06d" % secrets.randbelow(1000000),
+        "pin": "%04d" % secrets.randbelow(10000),
         "phase": "open",
         "closeAt": standard_zuschlag_ms(),
         "honors": EHRENPLAETZE,
         "guestUrl": "",
         "wifiSsid": "",
         "wifiPass": "",
+        "testMode": False,
         "rev": int(time.time()),
         "nextPaddle": ERSTE_JURYNUMMER,
         "guests": {},
@@ -214,152 +207,6 @@ def ergebnis_fuer(token):
     return res
 
 
-def lan_ip():
-    for ziel in ("8.8.8.8", "10.255.255.255"):
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            s.connect((ziel, 80))
-            ip = s.getsockname()[0]
-            if ip and not ip.startswith("127."):
-                return ip
-        except OSError:
-            pass
-        finally:
-            s.close()
-    return "127.0.0.1"
-
-
-def auto_url():
-    if time.time() - _URL_CACHE["t"] > 30:
-        _URL_CACHE["url"] = "http://%s:%d" % (lan_ip(), PORT)
-        _URL_CACHE["t"] = time.time()
-    return _URL_CACHE["url"]
-
-
-def gaeste_url():
-    return S["guestUrl"] or TUNNEL["url"] or auto_url()
-
-
-# ----------------------------------------------------------------------
-# Online link: a free Cloudflare quick tunnel (no account needed)
-# ----------------------------------------------------------------------
-def cloudflared_finden():
-    for pfad in (os.path.join(BASIS, "cloudflared"), shutil.which("cloudflared"),
-                 "/opt/homebrew/bin/cloudflared", "/usr/local/bin/cloudflared"):
-        if pfad and os.path.isfile(pfad) and os.access(pfad, os.X_OK):
-            return pfad
-    return None
-
-
-def cloudflared_hilfe():
-    arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "amd64"
-    print("")
-    print("   ONLINE: the helper program 'cloudflared' is missing.")
-    if sys.platform == "darwin":
-        print("   Install it once with this command, then start again with --online:")
-        print("")
-        print('     curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/'
-              'cloudflared-darwin-%s.tgz | tar -xz -C "%s"' % (arch, BASIS))
-    else:
-        print("   Download it from https://developers.cloudflare.com/tunnel/downloads/,")
-        print("   put it next to this file and start again with --online.")
-    print("")
-    print("   Until then the contest only works on your Wi-Fi.")
-    print("", flush=True)
-
-
-def online_melden(url):
-    print("")
-    print("  ----------------------------------------------------------")
-    print("   ONLINE: guests can join from anywhere, also on mobile data:")
-    print("   %s" % url)
-    print("   The QR code on the stage shows this link now.")
-    print("  ----------------------------------------------------------")
-    print("", flush=True)
-
-
-def tunnel_starten(programm):
-    protokoll = os.path.join(DATEN, "cloudflared.log")
-    muster = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
-
-    def waechter(proc, zustand):
-        # No working connection for 60 seconds: throw this link away and make a new one.
-        while proc.poll() is None:
-            time.sleep(5)
-            if not zustand["verbunden"] and time.time() - zustand["seit"] > 60:
-                zustand["grund"] = "no connection for a minute"
-                try:
-                    proc.kill()
-                except OSError:
-                    pass
-                return
-
-    def laufen():
-        pause = 3
-        while True:
-            beginn = time.time()
-            try:
-                proc = subprocess.Popen([programm, "tunnel", "--no-autoupdate", "--protocol", "http2",
-                                         "--url", "http://localhost:%d" % PORT],
-                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        universal_newlines=True, bufsize=1)
-            except OSError as e:
-                print("   Could not start cloudflared: %s" % e, flush=True)
-                return
-            TUNNEL["proc"] = proc
-            zustand = {"verbunden": False, "seit": time.time(), "grund": ""}
-            threading.Thread(target=waechter, args=(proc, zustand), daemon=True).start()
-            neuer_link, abgelehnt = "", 0
-            with open(protokoll, "a", encoding="utf-8") as log:
-                for zeile in proc.stdout:
-                    log.write(zeile)
-                    log.flush()
-                    m = muster.search(zeile)
-                    if m:
-                        neuer_link = m.group(0)
-                    if "Registered tunnel connection" in zeile:
-                        zustand["verbunden"] = True
-                        abgelehnt = 0
-                        if neuer_link and neuer_link != TUNNEL["url"]:
-                            TUNNEL["url"] = neuer_link
-                            online_melden(neuer_link)
-                    elif "Retrying connection" in zeile and zustand["verbunden"]:
-                        zustand["verbunden"] = False
-                        zustand["seit"] = time.time()
-                    if "Tunnel not found" in zeile:
-                        abgelehnt += 1
-                        if abgelehnt >= 2:
-                            zustand["grund"] = "Cloudflare deleted the old link"
-                            try:
-                                proc.kill()
-                            except OSError:
-                                pass
-                            break
-            proc.wait()
-            TUNNEL["url"] = ""
-            if TUNNEL["stop"]:
-                return
-            if time.time() - beginn > 120:
-                pause = 3
-            grund = zustand["grund"] or "the helper program stopped"
-            print("   The online link stopped (%s). Making a new one in %d seconds ..." % (grund, pause), flush=True)
-            print("   Until then the QR code shows the Wi-Fi address.", flush=True)
-            time.sleep(pause)
-            pause = min(60, pause * 2)
-
-    threading.Thread(target=laufen, daemon=True).start()
-
-
-def tunnel_stoppen():
-    TUNNEL["stop"] = True
-    proc = TUNNEL.get("proc")
-    if proc and proc.poll() is None:
-        try:
-            proc.terminate()
-        except OSError:
-            pass
-
-
 def jpeg_aus(data):
     if not isinstance(data, str) or not data.startswith("data:image/jpeg;base64,"):
         return None
@@ -440,15 +287,27 @@ class Handler(BaseHTTPRequestHandler):
     def token(self):
         return self.headers.get("X-Bieter", "")
 
+    def auto_url(self):
+        """The address this page was opened on, e.g. https://contest.example.com"""
+        host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "localhost:%d" % PORT
+        lokal = host.startswith(("localhost", "127.", "[::1]"))
+        proto = self.headers.get("X-Forwarded-Proto") or ("http" if lokal else "https")
+        return "%s://%s" % (proto.split(",")[0].strip(), host)
+
+    def gaeste_url(self):
+        return S["guestUrl"] or self.auto_url()
+
+    def client_ip(self):
+        weiter = self.headers.get("X-Forwarded-For", "")
+        return weiter.split(",")[0].strip() or self.client_address[0]
+
     def admin_pruefen(self):
-        ip = self.client_address[0]
-        if ip in ("127.0.0.1", "::1") and self.headers.get("Cf-Connecting-Ip"):
-            ip = "online:" + self.headers.get("Cf-Connecting-Ip")
+        ip = self.client_ip()
         zahl, bis = FEHLVERSUCHE.get(ip, (0, 0))
         if bis > time.time():
             raise Fehler(429, "Too many wrong PINs. Please wait a minute.")
         pin = self.headers.get("X-Pin", "")
-        if pin and secrets.compare_digest(pin.encode(), S["pin"].encode()):
+        if pin and secrets.compare_digest(pin.encode(), admin_pin().encode()):
             FEHLVERSUCHE.pop(ip, None)
             return
         zahl += 1
@@ -460,7 +319,9 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             if u.path in SEITEN:
-                ctype, inhalt = SEITEN[u.path]
+                ctype, name = SEITEN[u.path]
+                with open(os.path.join(BASIS, name), "rb") as f:
+                    inhalt = f.read()
                 return self.senden(200, inhalt, ctype, {"Cache-Control": "no-cache"})
             if u.path.startswith("/bilder/"):
                 return self.bild(u.path[len("/bilder/"):])
@@ -518,8 +379,8 @@ class Handler(BaseHTTPRequestHandler):
             out = {
                 "phase": ph, "closeAt": S["closeAt"], "now": jetzt_ms(), "rev": S["rev"],
                 "currency": WAEHRUNG, "budget": BUDGET, "step": SCHRITT,
-                "honors": S["honors"], "stats": statistik(), "guestUrl": gaeste_url(),
-                "me": None,
+                "honors": S["honors"], "stats": statistik(), "guestUrl": self.gaeste_url(),
+                "testMode": S["testMode"], "me": None,
             }
             if g:
                 out["me"] = {"name": g["name"], "paddle": g["paddle"],
@@ -647,8 +508,8 @@ class Handler(BaseHTTPRequestHandler):
             ausgegeben = dict((t, sum(b.values())) for t, b in S["bids"].items())
             out = {
                 "phase": ph, "closeAt": S["closeAt"], "now": jetzt_ms(), "honors": S["honors"],
-                "guestUrl": S["guestUrl"], "autoUrl": auto_url(), "url": gaeste_url(),
-                "online": gaeste_url().startswith("https://"),
+                "guestUrl": S["guestUrl"], "autoUrl": self.auto_url(), "url": self.gaeste_url(),
+                "online": self.gaeste_url().startswith("https://"), "testMode": S["testMode"],
                 "wifiSsid": S["wifiSsid"], "wifiPass": S["wifiPass"],
                 "currency": WAEHRUNG, "budget": BUDGET, "stats": statistik(),
                 "guests": sorted(({"paddle": g["paddle"], "name": g["name"],
@@ -682,6 +543,8 @@ class Handler(BaseHTTPRequestHandler):
                 if url and not re.match(r"^https?://", url):
                     url = "http://" + url
                 S["guestUrl"] = url.rstrip("/")
+            if "testMode" in d:
+                S["testMode"] = bool(d["testMode"])
             for k in ("wifiSsid", "wifiPass"):
                 if k in d:
                     S[k] = re.sub(r"[\x00-\x1f\x7f]", "", str(d[k]))[:64]
@@ -762,68 +625,43 @@ class Handler(BaseHTTPRequestHandler):
 
 
 # ----------------------------------------------------------------------
-# Seiten (HTML, CSS, JavaScript) werden unten eingefügt
+# Pages: served straight from the files next to this one
 # ----------------------------------------------------------------------
-SEITEN = {}
-# @@SEITEN@@
+SEITEN = {
+    "/": ("text/html; charset=utf-8", "gast.html"),
+    "/buehne": ("text/html; charset=utf-8", "buehne.html"),
+    "/admin": ("text/html; charset=utf-8", "admin.html"),
+    "/schild": ("text/html; charset=utf-8", "schild.html"),
+    "/static/app.css": ("text/css; charset=utf-8", "app.css"),
+    "/static/app.js": ("application/javascript; charset=utf-8", "app.js"),
+    "/static/gast.js": ("application/javascript; charset=utf-8", "gast.js"),
+    "/static/buehne.js": ("application/javascript; charset=utf-8", "buehne.js"),
+    "/static/admin.js": ("application/javascript; charset=utf-8", "admin.js"),
+    "/static/schild.js": ("application/javascript; charset=utf-8", "schild.js"),
+    "/favicon.svg": ("image/svg+xml", "favicon.svg"),
+}
 
 
 def main():
-    global PORT
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
-    ap = argparse.ArgumentParser(description="Best Object Contest")
-    ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--online", action="store_true")
-    ap.add_argument("--kein-browser", action="store_true")
-    args = ap.parse_args()
-    PORT = args.port
     laden()
-    try:
-        server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    except OSError:
-        print("Port %d is already in use. Try:  python3 %s --port 8080"
-              % (PORT, os.path.basename(__file__)))
-        sys.exit(1)
-    pin = S["pin"]
-    zuschlag = dt.datetime.fromtimestamp(S["closeAt"] / 1000).strftime("%d %b %Y at %H:%M")
-    buehne = "http://localhost:%d/buehne?pin=%s" % (PORT, pin)
-    print("")
-    print("  ==========================================================")
-    print("   BEST OBJECT CONTEST is running")
-    print("  ==========================================================")
-    print("   Guests (QR code is on the stage):     %s" % gaeste_url())
-    print("   Stage for the TV:                     %s" % buehne)
-    print("   Admin:                                http://localhost:%d/admin?pin=%s" % (PORT, pin))
-    print("   Entrance sign to print:               http://localhost:%d/schild?pin=%s" % (PORT, pin))
-    print("   Admin PIN (for the hosts' phones):    %s" % pin)
-    print("   Voting ends: %s" % zuschlag)
-    print("   Data folder: %s" % DATEN)
-    print("")
-    print("   Keep the laptop plugged in and awake. Stop with Ctrl+C.")
-    print("   When you start it again, everything is still there.")
-    print("  ==========================================================")
-    print("")
-    if args.online:
-        programm = cloudflared_finden()
-        if programm:
-            atexit.register(tunnel_stoppen)
-            print("   ONLINE: starting the free online link, this takes a few seconds ...", flush=True)
-            tunnel_starten(programm)
-        else:
-            cloudflared_hilfe()
-    if not args.kein_browser:
-        try:
-            webbrowser.open(buehne)
-        except Exception:
-            pass
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    zuschlag = dt.datetime.fromtimestamp(S["closeAt"] / 1000, ZEITZONE).strftime("%d %b %Y at %H:%M")
+    print("BEST OBJECT CONTEST is running on port %d" % PORT)
+    print("  Pages:  /  (guests)   /buehne  (stage)   /admin   /schild  (entrance sign)")
+    if os.environ.get("ADMIN_PIN"):
+        print("  Admin PIN: from the ADMIN_PIN variable")
+    else:
+        print("  Admin PIN: %s  (set ADMIN_PIN to choose your own)" % S["pin"])
+    print("  Voting ends: %s (%s)" % (zuschlag, ZEITZONE.key))
+    print("  Data folder: %s" % DATEN, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        tunnel_stoppen()
-        print("\n  Contest stopped. Thanks for playing!")
+        print("\nContest stopped.")
 
 
 if __name__ == "__main__":

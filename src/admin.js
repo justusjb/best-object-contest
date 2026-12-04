@@ -50,9 +50,6 @@
     $('#phase-info').textContent = d.phase === 'open' ? 'Voting ends ' + A.fmtDatum(d.closeAt)
       : d.phase === 'closed' ? 'The stage can now show the results.' : 'All phones show the results.';
     $('#gast-url').textContent = d.url;
-    $('#gast-hinweis').textContent = d.online
-      ? 'This link is in the QR code. It works from anywhere, also on mobile data.'
-      : 'This link is in the QR code. Guests must be on the same Wi-Fi as this laptop.';
     $('#statistik').textContent = A.anzahl(d.stats.guests, 'guests') + ' · ' + A.anzahl(d.stats.lots, 'objects') + ' · ' +
       A.anzahl(d.stats.coins, d.currency) + ' given by ' + A.anzahl(d.stats.bidders, 'guests');
     if (!V.formGeladen) {
@@ -64,6 +61,9 @@
       $('#e-url').value = d.guestUrl;
       $('#e-url').placeholder = d.autoUrl;
     }
+    $('#test-status').textContent = d.testMode ? 'Test mode is on' : 'Test mode is off';
+    setzeHtml('#test-knopf', '<button type="button" class="knopf zweit" data-act="testmodus">' +
+      (d.testMode ? 'Turn test mode off' : 'Turn test mode on') + '</button>');
     phaseKnoepfe();
     listen();
   }
@@ -149,6 +149,7 @@
     if (act === 'schliessen' && fragen(act)) senden('/api/admin/phase', { phase: 'closed' }, 'Voting closed.');
     if (act === 'freigeben' && fragen(act)) senden('/api/admin/phase', { phase: 'revealed' }, 'Results shown.');
     if (act === 'verbergen' && fragen(act)) senden('/api/admin/phase', { phase: 'closed' }, 'Results hidden.');
+    if (act === 'testmodus') senden('/api/admin/settings', { testMode: !V.d.testMode }, V.d.testMode ? 'Test mode is off.' : 'Test mode is on.');
     if (act === 'oeffnen') { V.formGeladen = false; senden('/api/admin/phase', { phase: 'open', minutes: 15 }, 'Voting reopened for 15 minutes.'); }
     if (act === 'loeschen') {
       const key = el.dataset.key;

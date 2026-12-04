@@ -1,0 +1,2 @@
+# No real dependencies: tzdata only makes sure the time zone (Europe/Berlin) is known everywhere.
+tzdata

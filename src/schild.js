@@ -14,7 +14,7 @@
 
   function pinFragen(fehler) {
     $('#qr-paar').innerHTML = '<form class="qr-box" id="pin-form"><h2>Admin PIN</h2><p>' +
-      esc(fehler || 'You find it in the Terminal window on the laptop.') + '</p>' +
+      esc(fehler || 'Please enter the admin PIN.') + '</p>' +
       '<input id="pin-ein" inputmode="numeric" autocomplete="off" aria-label="Admin PIN">' +
       '<button class="knopf klein" type="submit">Continue</button></form>';
   }

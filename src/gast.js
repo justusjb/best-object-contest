@@ -43,6 +43,7 @@
       G.offline = false;
       G.offset = st.now - Date.now();
       if (G.token && !st.me) {
+        testMerken(testGaeste().filter((g) => g.t !== G.token));
         tokenVergessen('Your guest card is no longer valid. Please join again.');
         return;
       }
@@ -124,11 +125,51 @@
     const st = G.st, me = st && st.me;
     const netz = $('#netz');
     netz.classList.toggle('weg', G.offline);
-    netz.title = G.offline ? 'No connection to the laptop' : 'Connected';
+    netz.title = G.offline ? 'No connection' : 'Connected';
     $('#paddle').hidden = !me;
     if (me) $('#paddle-nr').textContent = me.paddle;
+    renderTest();
     tick();
   }
+
+  /* ---------- Test mode: one phone plays several guests ---------- */
+  function testGaeste() {
+    try { return JSON.parse(store.get('testgaeste') || '[]'); } catch (e) { return []; }
+  }
+  function testMerken(liste) { store.set('testgaeste', JSON.stringify(liste)); }
+  function renderTest() {
+    const st = G.st, bar = $('#testleiste');
+    const an = !!(st && st.testMode);
+    bar.hidden = !an;
+    if (!an) return;
+    let liste = testGaeste();
+    if (st.me && G.token) {
+      const eintrag = { t: G.token, name: st.me.name, paddle: st.me.paddle };
+      const alt = liste.find((g) => g.t === G.token);
+      if (!alt || alt.name !== eintrag.name || alt.paddle !== eintrag.paddle) {
+        liste = liste.filter((g) => g.t !== G.token).concat([eintrag]).sort((a, b) => a.paddle - b.paddle);
+        testMerken(liste);
+      }
+    }
+    const key = JSON.stringify(liste) + '|' + G.token;
+    if (bar.dataset.key === key) return;
+    bar.dataset.key = key;
+    const optionen = liste.map((g) => '<option value="' + esc(g.t) + '"' + (g.t === G.token ? ' selected' : '') + '>' +
+      g.paddle + ' · ' + esc(g.name) + '</option>').join('');
+    bar.innerHTML = '<b>Test mode</b>' +
+      '<select id="test-wer" aria-label="Play as">' + (G.token ? '' : '<option selected>New guest</option>') + optionen + '</select>' +
+      '<button type="button" class="knopf klein zweit" data-act="test-neu">+ New guest</button>';
+  }
+  function testWechseln(t) {
+    if (G.dirty || G.saving) { toast('Still saving, try again in a second.'); bar0(); return; }
+    schliessen();
+    if (!t) { tokenVergessen(''); return; }
+    tokenSetzen(t);
+    G.tab = '';
+    render();
+    jetztLaden();
+  }
+  function bar0() { $('#testleiste').dataset.key = ''; renderTest(); }
 
   function tick() {
     const st = G.st, el = $('#uhr');
@@ -609,6 +650,7 @@
         else tokenVergessen('Logged out. Use your guest number and name to log back in.');
         break;
       case 'zu': schliessen(); break;
+      case 'test-neu': testWechseln(''); break;
     }
   });
   document.addEventListener('submit', (ev) => {
@@ -620,6 +662,7 @@
   });
   document.addEventListener('change', (ev) => {
     const t = ev.target;
+    if (t.id === 'test-wer') { testWechseln(t.value); return; }
     if (t.id === 'foto') { fotoGewaehlt(t.files && t.files[0]); t.value = ''; }
     else if (t.matches('.stepper input')) eingabe(t);
   });

@@ -23,7 +23,7 @@
     try {
       res = await fetch(url, opt);
     } catch (e) {
-      const err = new Error('No connection to the laptop. Are you on the Wi-Fi?');
+      const err = new Error('No connection. Please check your internet.');
       err.status = 0;
       throw err;
     }

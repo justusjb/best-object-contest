@@ -26,6 +26,13 @@ h1, h2, h3 { text-wrap: balance; }
 .leise { color: var(--text-leise); font-size: 14.5px; margin: 0; }
 .zahl { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* ---------- Test mode bar ---------- */
+.testleiste { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 14px;
+  background: repeating-linear-gradient(135deg, #3a2f0c 0 12px, #2f260a 12px 24px); border-bottom: 1px solid var(--messing); }
+.testleiste b { color: var(--messing-hell); white-space: nowrap; }
+.testleiste select { flex: 1; min-height: 40px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--linie); background: var(--wand-tief); }
+.testleiste .knopf.klein { min-height: 40px; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
+
 /* ---------- Knöpfe und Felder ---------- */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px;
   padding: 12px 20px; border: 0; border-radius: 999px; font-weight: 650; font-size: 16.5px; color: #26170a;

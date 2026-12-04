@@ -146,7 +146,7 @@
         ? '<button class="knopf" type="button" id="start">Show results</button><p class="tipp">or press Space</p>'
         : '<form class="pin-form" id="pin-form"><input id="pin-ein" inputmode="numeric" autocomplete="off" placeholder="Admin PIN" aria-label="Admin PIN">' +
           '<button class="knopf klein" type="submit">Unlock</button></form>' +
-          '<p class="tipp">' + (fehler ? esc(fehler) : 'The PIN is shown in the Terminal window on the laptop.') + '</p>') +
+          '<p class="tipp">' + (fehler ? esc(fehler) : 'Enter the admin PIN to show the results.') + '</p>') +
       '</div>');
     const s = $('#start');
     if (s) s.focus();
@@ -341,7 +341,7 @@
   $('#b-zuschlag').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     if (!B.st || B.st.phase !== 'open') { toast('Voting is already closed.'); return; }
-    if (!B.pin) { toast('The stage needs the admin PIN for this. Open it with the link from the Terminal.'); return; }
+    if (!B.pin) { toast('The stage needs the admin PIN for this.'); return; }
     if (!B.zuschlagFrage) {
       B.zuschlagFrage = true;
       btn.textContent = 'Really close voting now?';

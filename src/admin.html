@@ -19,7 +19,7 @@
 <main class="inhalt">
   <section class="karte" id="pin-box" hidden>
     <h2>Admin PIN</h2>
-    <p class="leise">You find it in the Terminal window on the laptop.</p>
+    <p class="leise">Enter the admin PIN.</p>
     <form id="pin-form" class="pin-form">
       <input id="pin-ein" inputmode="numeric" autocomplete="off" aria-label="Admin PIN">
       <button class="knopf klein" type="submit">Continue</button>
@@ -40,7 +40,7 @@
 
     <section class="karte">
       <h2>For tonight</h2>
-      <p class="leise" id="gast-hinweis">This link is in the QR code. Guests must be on the same Wi-Fi as this laptop.</p>
+      <p class="leise" id="gast-hinweis">This link is in the QR code.</p>
       <code class="code" id="gast-url"></code>
       <div class="reihe">
         <a class="knopf" href="/buehne" target="_blank" rel="noopener">Open stage</a>
@@ -52,7 +52,7 @@
     <form class="karte" id="f-einst">
       <h2>Settings</h2>
       <label class="feld"><span>Number of winners shown on stage</span><input type="number" min="1" max="10" id="e-ehren"></label>
-      <label class="feld"><span>Wi-Fi name (for the sign and the stage)</span><input id="e-ssid" autocomplete="off"></label>
+      <label class="feld"><span>Wi-Fi name (optional, shown on the sign and the stage)</span><input id="e-ssid" autocomplete="off"></label>
       <label class="feld"><span>Wi-Fi password</span><input id="e-pass" autocomplete="off"></label>
       <label class="feld"><span>Guest link (leave empty = automatic)</span><input id="e-url" autocomplete="off" inputmode="url"></label>
       <button class="knopf" type="submit">Save settings</button>
@@ -74,6 +74,13 @@
       <h2>Guests <span class="zahl" id="n-gaeste"></span></h2>
       <p class="leise">Someone joined twice? Deleting a guest also deletes their votes and their object.</p>
       <div class="lauftext"><table class="liste" id="t-gaeste"></table></div>
+    </section>
+
+    <section class="karte">
+      <h2>Test mode</h2>
+      <p class="leise">Lets one phone play several guests: a bar on top of the guest page switches between them or adds a new guest. Turn it off before the party.</p>
+      <div class="status-zeile"><b id="test-status"></b></div>
+      <div id="test-knopf" class="reihe"></div>
     </section>
 
     <form class="karte" id="f-reset">

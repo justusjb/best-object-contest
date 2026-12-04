@@ -92,8 +92,8 @@
     $('#n-lose').textContent = '(' + d.lots.length + ')';
     $('#n-gaeste').textContent = '(' + d.guests.length + ')';
     const lose = d.lots.length
-      ? '<thead><tr><th></th><th>Title</th><th></th></tr></thead><tbody>' + d.lots.map((l) =>
-        '<tr><td><img src="' + esc(l.thumb) + '" alt=""></td><td>' + esc(l.title) + '</td>' +
+      ? '<thead><tr><th>Photo</th><th></th></tr></thead><tbody>' + d.lots.map((l) =>
+        '<tr><td><img src="' + esc(l.thumb) + '" alt=""></td>' +
         '<td class="num">' + loeschKnopf('los:' + l.id, 'Delete') + '</td></tr>').join('') + '</tbody>'
       : '<tbody><tr><td class="leise">No sweaters yet.</td></tr></tbody>';
     setzeHtml('#t-lose', lose);
@@ -107,7 +107,7 @@
     $('#k-ergebnis').hidden = !res.length;
     if (res.length) {
       setzeHtml('#t-erg', '<thead><tr><th class="num">Place</th><th>Sweater</th><th>By</th><th class="num">' + cur + '</th></tr></thead><tbody>' +
-        res.map((r) => '<tr><td class="num">' + r.place + (r.honored ? ' ★' : '') + '</td><td>' + esc(r.title) +
+        res.map((r) => '<tr><td class="num">' + r.place + (r.honored ? ' ★' : '') + '</td><td><img src="' + esc(r.thumb) + '" alt="">' +
           '<br><span class="leise">' + A.anzahl(r.bidders, 'guests') + '</span></td><td>' + esc(r.name) +
           '</td><td class="num">' + fmtZahl(r.coins) + '</td></tr>').join('') + '</tbody>');
     }

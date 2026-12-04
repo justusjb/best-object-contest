@@ -6,8 +6,6 @@ A small party server: every guest adds one sweater (photo and title) and gives
 100 coins to their favorite sweaters. At midnight the stage shows the winners.
 
 Runs as one Python process, made for Railway (see README.md).
-Start locally:   python3 src/server.py      then open http://localhost:8000
-
 Environment variables (all optional):
   PORT          port to listen on (Railway sets this), default 8000
   DATA_DIR      folder for guests, votes and photos (on Railway: the volume, e.g. /data)
@@ -412,8 +410,6 @@ class Handler(BaseHTTPRequestHandler):
         klein_roh = jpeg_aus(d.get("thumb")) if bild else None
         if bild and (not bild_roh or not klein_roh):
             raise Fehler(400, "The photo could not be read.")
-        if not titel:
-            raise Fehler(400, "Please give your sweater a title.")
         with LOCK:
             if not gast(token):
                 raise Fehler(401, "Please join first.")

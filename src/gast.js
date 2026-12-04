@@ -21,7 +21,7 @@
     token: store.get('bieter') || '', tab: store.get('tab') || '',
     st: null, lots: [], rev: 0, offset: 0, offline: false,
     bids: {}, bidsLoaded: false, adoptBids: false, seq: 0, saves: 0, dirty: false, saving: false,
-    draft: null, draftTitle: '', editing: false, preparing: false, uploading: false, confirmWithdraw: false,
+    draft: null, editing: false, preparing: false, uploading: false, confirmWithdraw: false,
     sig: '', lbId: null, lbErg: false, sheet: false,
     closingPoll: false
   };
@@ -113,7 +113,7 @@
     const res = (st.results || []).map((r) => r.id + ':' + r.coins + ':' + r.place).join(',');
     switch (G.tab) {
       case 'start': return ['start', st.phase, st.closeAt, st.phase === 'revealed' ? res : ''].join('|');
-      case 'einliefern': return ['ein', st.phase, mine ? mine.id + mine.title + mine.thumb : '-', G.editing,
+      case 'einliefern': return ['ein', st.phase, mine ? mine.id + mine.thumb : '-', G.editing,
         G.draft ? G.draft.nr : 0, G.preparing, G.uploading, G.confirmWithdraw].join('|');
       case 'bieten': return ['bie', st.phase, G.rev, G.lots.filter(istNeu).map((l) => l.id).join(',')].join('|');
       default: return ['erg', res].join('|');
@@ -220,7 +220,7 @@
     }
     html += '<ol class="ablauf">' +
       '<li><div><b>Join.</b> <span>Enter your name. You get ' + st.budget + ' ' + cur + '.</span></div></li>' +
-      '<li><div><b>Wearing one? Add it.</b> <span>Take a photo of your sweater and give it a title. Not wearing one? Just vote.</span></div></li>' +
+      '<li><div><b>Wearing one? Add it.</b> <span>Take a photo of your sweater. Not wearing one? Just vote.</span></div></li>' +
       '<li><div><b>Vote.</b> <span>Give your ' + cur + ' to the sweaters you like most. You can change your votes until the end.</span></div></li>' +
       '<li><div><b>Results ' + A.fmtZuschlag(st.closeAt) + '.</b> <span>The sweater with the most ' + cur + ' wins.</span></div></li>' +
       '</ol></section>';
@@ -228,8 +228,7 @@
   }
 
   function kannSenden() {
-    if (G.uploading || G.preparing || !G.draftTitle.trim()) return false;
-    return !!G.draft || (G.editing && !!myLot());
+    return !G.uploading && !G.preparing && !!G.draft;
   }
 
   function viewEinliefern() {
@@ -237,10 +236,9 @@
     if (mine && !G.editing) {
       return '<section class="karte mein-los"><h2>Your sweater</h2>' +
         '<button type="button" class="rahmen" data-act="zoom" data-id="' + mine.id + '" aria-label="Show photo bigger"><img src="' + esc(mine.thumb) + '" alt=""></button>' +
-        '<div class="schild"><h3 class="titel">' + esc(mine.title) + '</h3>' +
-        '<p class="geheim">Your name stays secret.</p></div>' +
+        '<div class="schild"><p class="geheim">Your name stays secret.</p></div>' +
         (offen
-          ? '<div class="reihe" style="width:100%"><button class="knopf zweit" type="button" data-act="bearbeiten">Change photo or title</button>' +
+          ? '<div class="reihe" style="width:100%"><button class="knopf zweit" type="button" data-act="bearbeiten">Change photo</button>' +
             '<button class="knopf gefahr" type="button" data-act="zurueckziehen">' + (G.confirmWithdraw ? 'Really remove it?' : 'Remove') + '</button></div>' +
             '<button class="knopf" type="button" data-act="tab" data-tab="bieten">Go vote</button>'
           : '<p class="leise">Voting is closed, so your sweater can no longer be changed.</p>') +
@@ -256,10 +254,9 @@
     else feld = '<span class="foto-leer">' + KAMERA + '<b>Take a photo</b><span>or choose one from your gallery</span></span>';
     return '<form class="karte" id="f-los" novalidate>' +
       '<h2>' + (G.editing ? 'Change your sweater' : 'Add your sweater') + '</h2>' +
-      '<p class="leise">Only the photo and the title are shown. Your name stays secret.</p>' +
+      '<p class="leise">Only the photo is shown. Your name stays secret.</p>' +
       '<label class="foto-wahl" for="foto">' + feld + '</label>' +
       '<input class="unsichtbar" id="foto" type="file" accept="image/*">' +
-      '<label class="feld"><span>Title of your sweater</span><input id="titel" maxlength="80" autocomplete="off" placeholder="e.g. Rudolph’s midlife crisis" value="' + esc(G.draftTitle) + '"></label>' +
       '<button class="knopf" type="submit" id="los-senden"' + (kannSenden() ? '' : ' disabled') + '>' +
         (G.uploading ? 'Submitting …' : G.editing ? 'Save changes' : 'Submit') + '</button>' +
       (G.editing
@@ -273,17 +270,15 @@
     const st = cfg(), cur = esc(st.currency);
     return '<div class="stepper" data-id="' + l.id + '">' +
       '<button type="button" data-act="minus" data-id="' + l.id + '" aria-label="' + st.step + ' ' + cur + ' less">−</button>' +
-      '<input id="' + prefix + l.id + '" data-id="' + l.id + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Your ' + cur + ' for ' +
-        esc(l.title) + '" value="' + (G.bids[l.id] || 0) + '">' +
+      '<input id="' + prefix + l.id + '" data-id="' + l.id + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Your ' + cur + ' for this sweater" value="' + (G.bids[l.id] || 0) + '">' +
       '<button type="button" data-act="plus" data-id="' + l.id + '" aria-label="' + st.step + ' ' + cur + ' more">+</button></div>';
   }
 
   function losKarte(l) {
     return '<article class="los" data-id="' + l.id + '">' +
-      '<button type="button" class="rahmen" data-act="zoom" data-id="' + l.id + '" aria-label="Show ' + esc(l.title) + ' bigger">' +
-        '<img src="' + esc(l.thumb) + '" alt="" loading="lazy" decoding="async"></button>' +
-      '<div class="schild">' + (istNeu(l) ? '<div class="losnr"><span class="neu">New</span></div>' : '') +
-      '<h3 class="titel">' + esc(l.title) + '</h3>' + stepperHtml(l, 'b-') + '</div></article>';
+      '<button type="button" class="los-bild" data-act="zoom" data-id="' + l.id + '" aria-label="Show this sweater bigger">' +
+        '<img src="' + esc(l.thumb) + '" alt="" loading="lazy" decoding="async">' + (istNeu(l) ? '<span class="neu">New</span>' : '') + '</button>' +
+      '<div class="los-fuss">' + stepperHtml(l, 'b-') + '</div></article>';
   }
 
   function viewBieten() {
@@ -302,7 +297,7 @@
   function ergebnisZeile(r, cur) {
     return '<li' + (r.mine ? ' class="ich"' : '') + '><span class="platz">' + r.place + '</span>' +
       '<img src="' + esc(r.thumb) + '" alt="" loading="lazy">' +
-      '<span class="was"><b>' + esc(r.title) + '</b><span>' + [r.name ? 'by ' + esc(r.name) : '', r.mine ? 'your sweater' : ''].filter(Boolean).join(' · ') + '</span></span>' +
+      '<span class="was"><b>' + (r.name ? esc(r.name) : r.mine ? 'You' : 'Anonymous') + '</b><span>' + (r.mine ? 'your sweater' : '') + '</span></span>' +
       '<span class="anz">' + fmtZahl(r.coins) + ' <small>' + cur + '</small></span></li>';
   }
 
@@ -315,8 +310,8 @@
     sieger.forEach((r) => {
       html += '<figure class="sieger"><button type="button" class="rahmen frei" data-act="zoom-erg" data-id="' + r.id + '" aria-label="Show photo bigger">' +
         '<img src="' + esc(r.img) + '" alt="">' + A.rosette(1, 'angeheftet') + '</button><figcaption class="schild"><div class="losnr">1st place</div>' +
-        '<h2 class="titel">' + esc(r.title) + '</h2><p class="taler">' + A.anzahl(r.coins, st.currency) + ' from ' + A.anzahl(r.bidders, 'guests') + '</p>' +
-        '<p class="von">by <b>' + esc(r.name) + '</b></p></figcaption></figure>';
+        '<h2 class="titel">' + esc(r.name) + '</h2><p class="taler">' + A.anzahl(r.coins, st.currency) + ' from ' + A.anzahl(r.bidders, 'guests') + '</p>' +
+        '</figcaption></figure>';
     });
     const mein = res.find((r) => r.mine);
     if (mein) {
@@ -513,18 +508,16 @@
   }
   async function losSenden() {
     if (!kannSenden()) {
-      if (!G.draft && !G.editing) toast('Please take a photo first.');
-      else if (!G.draftTitle.trim()) toast('Please give your sweater a title.');
+      if (!G.draft) toast('Please take a photo first.');
       return;
     }
     G.uploading = true;
     render();
-    const body = { title: G.draftTitle.trim() };
-    if (G.draft) { body.image = G.draft.img; body.thumb = G.draft.thumb; }
+    const body = { image: G.draft.img, thumb: G.draft.thumb };
     try {
       const r = await api('POST', '/api/lot', body, hdr());
       const warNeu = !G.editing;
-      G.draft = null; G.draftTitle = ''; G.editing = false;
+      G.draft = null; G.editing = false;
       const l = Object.assign(r.lot, { born: Date.now() - r.lot.ago });
       G.lots = G.lots.filter((x) => x.id !== l.id).concat([l]).sort((a, b) => a.no - b.no);
       G.rev = 0;
@@ -577,8 +570,8 @@
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       const cur = esc(cfg().currency);
-      box.innerHTML = '<figure class="lb-fig"><div class="rahmen frei"><img src="' + esc(l.img) + '" alt="' + esc(l.title) + '"></div>' +
-        '<figcaption class="schild"><h2 class="titel">' + esc(l.title) + '</h2>' +
+      box.innerHTML = '<figure class="lb-fig"><div class="rahmen frei"><img src="' + esc(l.img) + '" alt="Sweater"></div>' +
+        '<figcaption class="schild">' +
         (G.lbErg ? '<p class="taler">' + A.ordinal(l.place) + ' place · ' + fmtZahl(l.coins) + ' ' + cur + (l.name ? ' · by ' + esc(l.name) : '') + '</p>'
           : (G.st && G.st.me ? stepperHtml(l, 'lb-') : '')) +
         '</figcaption></figure>';
@@ -609,8 +602,8 @@
       case 'tab':
         G.tab = el.dataset.tab; store.set('tab', G.tab); G.confirmWithdraw = false; schliessen(); render(); window.scrollTo(0, 0);
         break;
-      case 'bearbeiten': G.editing = true; G.draft = null; G.draftTitle = myLot() ? myLot().title : ''; render(); break;
-      case 'abbrechen': G.editing = false; G.draft = null; G.draftTitle = ''; render(); break;
+      case 'bearbeiten': G.editing = true; G.draft = null; render(); break;
+      case 'abbrechen': G.editing = false; G.draft = null; render(); break;
       case 'zurueckziehen': zurueckziehen(); break;
       case 'zu': schliessen(); break;
       case 'santa': $('#santa').hidden = true; break;
@@ -628,13 +621,6 @@
     if (t.id === 'test-wer') { testWechseln(t.value); return; }
     if (t.id === 'foto') { fotoGewaehlt(t.files && t.files[0]); t.value = ''; }
     else if (t.matches('.stepper input')) eingabe(t);
-  });
-  document.addEventListener('input', (ev) => {
-    if (ev.target.id === 'titel') {
-      G.draftTitle = ev.target.value;
-      const b = $('#los-senden');
-      if (b) b.disabled = !kannSenden();
-    }
   });
   document.addEventListener('focusin', (ev) => {
     if (ev.target.matches && ev.target.matches('.stepper input')) setTimeout(() => ev.target.select(), 0);

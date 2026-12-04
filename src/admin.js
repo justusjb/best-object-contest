@@ -50,7 +50,7 @@
     $('#phase-info').textContent = d.phase === 'open' ? 'Voting ends ' + A.fmtDatum(d.closeAt)
       : d.phase === 'closed' ? 'The stage can now show the results.' : 'All phones show the results.';
     $('#gast-url').textContent = d.url;
-    $('#statistik').textContent = A.anzahl(d.stats.guests, 'guests') + ' · ' + A.anzahl(d.stats.lots, 'objects') + ' · ' +
+    $('#statistik').textContent = A.anzahl(d.stats.guests, 'guests') + ' · ' + A.anzahl(d.stats.lots, 'sweaters') + ' · ' +
       A.anzahl(d.stats.coins, d.currency) + ' given by ' + A.anzahl(d.stats.bidders, 'guests');
     if (!V.formGeladen) {
       V.formGeladen = true;
@@ -95,7 +95,7 @@
       ? '<thead><tr><th></th><th>Title</th><th></th></tr></thead><tbody>' + d.lots.map((l) =>
         '<tr><td><img src="' + esc(l.thumb) + '" alt=""></td><td>' + esc(l.title) + '</td>' +
         '<td class="num">' + loeschKnopf('los:' + l.id, 'Delete') + '</td></tr>').join('') + '</tbody>'
-      : '<tbody><tr><td class="leise">No objects yet.</td></tr></tbody>';
+      : '<tbody><tr><td class="leise">No sweaters yet.</td></tr></tbody>';
     setzeHtml('#t-lose', lose);
     const gaeste = d.guests.length
       ? '<thead><tr><th>No.</th><th>Name</th><th class="num">' + cur + '</th><th></th></tr></thead><tbody>' + d.guests.map((g) =>
@@ -106,7 +106,7 @@
     const res = d.results || [];
     $('#k-ergebnis').hidden = !res.length;
     if (res.length) {
-      setzeHtml('#t-erg', '<thead><tr><th class="num">Place</th><th>Object</th><th>By</th><th class="num">' + cur + '</th></tr></thead><tbody>' +
+      setzeHtml('#t-erg', '<thead><tr><th class="num">Place</th><th>Sweater</th><th>By</th><th class="num">' + cur + '</th></tr></thead><tbody>' +
         res.map((r) => '<tr><td class="num">' + r.place + (r.honored ? ' ★' : '') + '</td><td>' + esc(r.title) +
           '<br><span class="leise">' + A.anzahl(r.bidders, 'guests') + '</span></td><td>' + esc(r.name) +
           '</td><td class="num">' + fmtZahl(r.coins) + '</td></tr>').join('') + '</tbody>');
@@ -155,7 +155,7 @@
       const key = el.dataset.key;
       if (!fragen(key)) return;
       const teile = key.split(':');
-      if (teile[0] === 'los') senden('/api/admin/delete-lot', { id: teile[1] }, 'Object deleted.');
+      if (teile[0] === 'los') senden('/api/admin/delete-lot', { id: teile[1] }, 'Sweater deleted.');
       else senden('/api/admin/delete-guest', { paddle: parseInt(teile[1], 10) }, 'Guest deleted.');
     }
   });

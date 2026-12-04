@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b0810">
-<title>Best Object Contest</title>
+<title>Ugly Sweater Contest</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,8 @@
 </head>
 <body class="gast">
 <header class="kopf">
-  <div class="kopf-text"><span class="marke">Best Object Contest</span><span class="uhr" id="uhr">&nbsp;</span></div>
+  <div class="kopf-text"><span class="marke">Ugly Sweater Contest</span><span class="uhr" id="uhr">&nbsp;</span></div>
+  <img class="logo" src="/static/cdtm.svg" alt="CDTM">
   <span class="netz" id="netz" title="Connection"></span>
 </header>
 <div class="testleiste" id="testleiste" hidden></div>
@@ -25,6 +26,7 @@
     <div class="balken" aria-hidden="true"><i id="balken" style="width:0%"></i></div>
   </div>
 </div>
+<button class="santa" id="santa" type="button" data-act="santa" hidden><img src="/static/santa.jpg" alt=""><span>All coins given.<br>Santa saw that.</span></button>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="View" hidden>
   <button class="lb-zu" type="button" data-act="zu" aria-label="Close">×</button>
   <div id="lb-inhalt"></div>

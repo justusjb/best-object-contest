@@ -36,7 +36,7 @@
         { text: A.ohneSchema(d.url), fest: true }
       ]);
       $('#qr-paar').innerHTML = html;
-      $('#schritt-taler').textContent = 'Give your ' + d.budget + ' ' + d.currency + ' to your favorite objects. Voting ends ' + fmtZuschlag(d.closeAt) + '.';
+      $('#schritt-taler').textContent = 'Give your ' + d.budget + ' ' + d.currency + ' to your favorite sweaters. Voting ends ' + fmtZuschlag(d.closeAt) + '.';
       $('#fuss-zeit').textContent = 'Winners are announced ' + fmtZuschlag(d.closeAt) + '.';
     } catch (e) {
       if (e.status === 403) { store.del('pin'); pinFragen('Wrong PIN.'); }

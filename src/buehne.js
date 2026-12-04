@@ -62,7 +62,7 @@
     const spot = $('#spot');
     if (spot.dataset.leer) return;
     spot.dataset.leer = '1';
-    spot.innerHTML = '<div class="leere-wand">No objects yet.<br>Scan the code and add yours!</div>';
+    spot.innerHTML = '<div class="leere-wand">No sweaters yet.<br>Scan the code and add yours!</div>';
   }
 
   function naechstes() {
@@ -137,7 +137,7 @@
   }
 
   function statistikText(stats) {
-    return A.anzahl(stats.lots, 'objects') + ' · ' + A.anzahl(stats.coins, esc(B.st.currency)) + ' from ' + A.anzahl(stats.bidders, 'guests');
+    return A.anzahl(stats.lots, 'sweaters') + ' · ' + A.anzahl(stats.coins, esc(B.st.currency)) + ' from ' + A.anzahl(stats.bidders, 'guests');
   }
 
   function zeigeWarten(fehler) {

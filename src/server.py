@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BEST OBJECT CONTEST
-A small party server: every guest adds one object (photo and title) and gives
-100 coins to their favorite objects. At midnight the stage shows the winners.
+UGLY SWEATER CONTEST
+A small party server: every guest adds one sweater (photo and title) and gives
+100 coins to their favorite sweaters. At midnight the stage shows the winners.
 
 Runs as one Python process, made for Railway (see README.md).
 Start locally:   python3 src/server.py      then open http://localhost:8000
@@ -246,7 +246,7 @@ class Fehler(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "BestObjectContest/1.0"
+    server_version = "UglySweaterContest/1.0"
     timeout = 60
 
     def log_message(self, fmt, *args):
@@ -413,12 +413,12 @@ class Handler(BaseHTTPRequestHandler):
         if bild and (not bild_roh or not klein_roh):
             raise Fehler(400, "The photo could not be read.")
         if not titel:
-            raise Fehler(400, "Please give your object a title.")
+            raise Fehler(400, "Please give your sweater a title.")
         with LOCK:
             if not gast(token):
                 raise Fehler(401, "Please join first.")
             if phase() != "open":
-                raise Fehler(409, "Voting is closed, you can no longer add an object.")
+                raise Fehler(409, "Voting is closed, you can no longer add a sweater.")
             lid = eigenes_los(token)
             alte = []
             if lid:
@@ -427,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
                     alte = [lot["img"], lot["thumb"]]
             else:
                 if not bild_roh:
-                    raise Fehler(400, "Please take a photo of your object.")
+                    raise Fehler(400, "Please take a photo of your sweater.")
                 lid = secrets.token_hex(6)
                 lot = {"id": lid, "no": freie_losnummer(), "owner": token,
                        "created": jetzt_ms(), "title": titel}
@@ -456,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Fehler(409, "Voting is already closed.")
             lid = eigenes_los(token)
             if not lid:
-                raise Fehler(404, "You have not added an object.")
+                raise Fehler(404, "You have not added a sweater.")
             los_entfernen(lid)
             speichern()
         self.json_antwort({"ok": True})
@@ -565,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             self.admin_pruefen()
             if lid not in S["lots"]:
-                raise Fehler(404, "This object does not exist anymore.")
+                raise Fehler(404, "This sweater does not exist anymore.")
             los_entfernen(lid)
             speichern()
         self.json_antwort({"ok": True})
@@ -625,6 +625,8 @@ SEITEN = {
     "/static/admin.js": ("application/javascript; charset=utf-8", "admin.js"),
     "/static/schild.js": ("application/javascript; charset=utf-8", "schild.js"),
     "/favicon.svg": ("image/svg+xml", "favicon.svg"),
+    "/static/cdtm.svg": ("image/svg+xml", "cdtm.svg"),
+    "/static/santa.jpg": ("image/jpeg", "santa.jpg"),
 }
 
 
@@ -636,7 +638,7 @@ def main():
     laden()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     zuschlag = dt.datetime.fromtimestamp(S["closeAt"] / 1000, ZEITZONE).strftime("%d %b %Y at %H:%M")
-    print("BEST OBJECT CONTEST is running on port %d" % PORT)
+    print("UGLY SWEATER CONTEST is running on port %d" % PORT)
     print("  Pages:  /  (guests)   /buehne  (stage)   /admin   /schild  (entrance sign)")
     if os.environ.get("ADMIN_PIN"):
         print("  Admin PIN: from the ADMIN_PIN variable")

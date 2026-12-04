@@ -43,12 +43,12 @@ Turn on **Test mode** on the admin page. The guest page then shows a bar on top 
 
 ## How the evening works
 
-1. **Join.** At the entrance guests scan the QR code and enter their first name. They get a guest number and 100 coins.
-2. **Add the object.** Take a photo, give it a title. Objects only show a number, the photo and the title; nobody sees who brought what. Guests without an object can still vote.
+1. **Join.** At the entrance guests scan the QR code and enter their first name. They get 100 coins.
+2. **Add the object.** Take a photo, give it a title. Objects only show the photo and the title; nobody sees who brought what. Guests without an object can still vote.
 3. **Vote.** Guests give their coins to the objects they like, 10 at a time, and can move them around until voting ends. You can't vote for your own object.
 4. **Results.** Voting closes by itself at the set time (default: the next midnight) or earlier with "Close voting" on the stage. Then press "Show results" (or Space) on the stage: 3rd place, 2nd place, drumroll, winner. Only the winners' names are revealed, and everyone sees their own placement on their phone.
 
-If a guest loses their guest card (other browser, private tab, cleared data), they can log back in with their name and guest number.
+A guest is remembered by their browser, also after closing the tab. There is no login: in another browser, a private tab or after clearing the browser data they would be a new guest.
 
 ## Settings
 

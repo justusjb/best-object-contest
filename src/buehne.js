@@ -94,7 +94,7 @@
       spot.classList.remove('wechsel');
       void spot.offsetWidth;
       spot.innerHTML = '<div class="rahmen"><img src="' + esc(lot.img) + '" alt=""></div>' +
-        '<div class="schild"><div class="losnr">No. ' + lot.no + (neu ? ' <span class="neu">New</span>' : '') + '</div>' +
+        '<div class="schild">' + (neu ? '<div class="losnr"><span class="neu">New</span></div>' : '') +
         '<h2 class="titel">' + esc(lot.title) + '</h2><p class="von">Owner: secret until the results</p></div>';
       spot.classList.add('wechsel');
     };
@@ -190,14 +190,14 @@
   function losFolie(r) {
     const cur = esc(B.st.currency);
     return '<figure class="folie-los"><div class="rahmen"><img src="' + esc(r.img) + '" alt="">' + A.rosette(r.place, 'angeheftet pop') + '</div><figcaption class="schild">' +
-      '<div class="losnr">No. ' + r.no + '</div><div class="titel">' + esc(r.title) + '</div>' +
+      '<div class="titel">' + esc(r.title) + '</div>' +
       '<p class="taler">' + A.anzahl(r.coins, cur) + ' from ' + A.anzahl(r.bidders, 'guests') + '</p>' +
       '<p class="von">by <b>' + esc(r.name) + '</b></p></figcaption></figure>';
   }
 
   function ehrenZeile(r) {
     return '<li><span class="platz">' + r.place + '</span><img src="' + esc(r.thumb) + '" alt="">' +
-      '<span><b>' + esc(r.title) + '</b><span>No. ' + r.no + ' · by ' + esc(r.name) + '</span></span>' +
+      '<span><b>' + esc(r.title) + '</b><span>by ' + esc(r.name) + '</span></span>' +
       '<span class="anz">' + fmtZahl(r.coins) + ' ' + esc(B.st.currency) + '</span></li>';
   }
 

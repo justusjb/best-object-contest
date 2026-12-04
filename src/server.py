@@ -336,7 +336,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         wege = {
             "/api/register": self.api_register,
-            "/api/login": self.api_login,
             "/api/lot": self.api_lot,
             "/api/lot/withdraw": self.api_withdraw,
             "/api/bids": self.api_bids,
@@ -403,19 +402,6 @@ class Handler(BaseHTTPRequestHandler):
             S["guests"][token] = {"name": name, "paddle": nummer, "joined": jetzt_ms()}
             speichern()
         self.json_antwort({"token": token, "paddle": nummer, "name": name})
-
-    def api_login(self):
-        d = self.body(10000)
-        name = saeubern(d.get("name"), 40).casefold()
-        try:
-            nummer = int(d.get("paddle"))
-        except (TypeError, ValueError):
-            raise Fehler(400, "Please enter your guest number.")
-        with LOCK:
-            for token, g in S["guests"].items():
-                if g["paddle"] == nummer and g["name"].casefold() == name:
-                    return self.json_antwort({"token": token, "paddle": nummer, "name": g["name"]})
-        raise Fehler(404, "Name and guest number do not match.")
 
     def api_lot(self):
         token = self.token()

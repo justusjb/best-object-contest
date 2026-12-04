@@ -22,8 +22,8 @@
     st: null, lots: [], rev: 0, offset: 0, offline: false,
     bids: {}, bidsLoaded: false, adoptBids: false, seq: 0, saves: 0, dirty: false, saving: false,
     draft: null, draftTitle: '', editing: false, preparing: false, uploading: false, confirmWithdraw: false,
-    login: false, sig: '', lbId: null, lbErg: false, sheet: false, sheetNeu: false, confirmLogout: false,
-    closingPoll: false, karteNachLaden: false
+    sig: '', lbId: null, lbErg: false, sheet: false,
+    closingPoll: false
   };
   const hdr = () => (G.token ? { 'X-Bieter': G.token } : {});
   const cfg = () => G.st || { budget: 100, currency: 'coins', step: 10, phase: 'open' };
@@ -67,7 +67,6 @@
       if (st.phase === 'open' && st.closeAt > st.now) G.closingPoll = false;
       G.st = st;
       render();
-      if (G.karteNachLaden && st.me) { G.karteNachLaden = false; zeigeKarte(true); }
     }).catch(() => {
       G.offline = true;
       renderKopf();
@@ -113,7 +112,7 @@
     const st = G.st, mine = myLot();
     const res = (st.results || []).map((r) => r.id + ':' + r.coins + ':' + r.place).join(',');
     switch (G.tab) {
-      case 'start': return ['start', st.phase, G.login, st.closeAt, st.phase === 'revealed' ? res : ''].join('|');
+      case 'start': return ['start', st.phase, st.closeAt, st.phase === 'revealed' ? res : ''].join('|');
       case 'einliefern': return ['ein', st.phase, mine ? mine.id + mine.title + mine.thumb : '-', G.editing,
         G.draft ? G.draft.nr : 0, G.preparing, G.uploading, G.confirmWithdraw].join('|');
       case 'bieten': return ['bie', st.phase, G.rev, G.lots.filter(istNeu).map((l) => l.id).join(',')].join('|');
@@ -126,8 +125,6 @@
     const netz = $('#netz');
     netz.classList.toggle('weg', G.offline);
     netz.title = G.offline ? 'No connection' : 'Connected';
-    $('#paddle').hidden = !me;
-    if (me) $('#paddle-nr').textContent = me.paddle;
     renderTest();
     tick();
   }
@@ -213,20 +210,12 @@
       '<h1 class="gross-titel">Best Object Contest</h1><p class="unter">Bring an object. Vote for your favorite. The most ' + cur + ' wins.</p>';
     if (st.phase !== 'open') {
       html += '<div class="banner">Voting is closed. Results coming soon!</div>';
-    } else if (G.login) {
-      html += '<form class="karte" id="f-login" novalidate><h2>Log in again</h2>' +
-        '<label class="feld"><span>Your guest number</span><input id="l-nr" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>' +
-        '<label class="feld"><span>Your name (same as before)</span><input id="l-name" autocomplete="given-name" maxlength="40"></label>' +
-        '<p class="fehlertext" id="f-fehler" hidden></p>' +
-        '<button class="knopf" type="submit">Log in</button>' +
-        '<button class="link" type="button" data-act="neu">I am new here</button></form>';
     } else {
       html += '<form class="karte" id="f-neu" novalidate>' +
         '<label class="feld"><span>Your name</span><input id="n-name" autocomplete="given-name" maxlength="40" placeholder="First name is enough"></label>' +
         '<p class="fehlertext" id="f-fehler" hidden></p>' +
         '<button class="knopf" type="submit">Join</button>' +
-        '<p class="leise">Your name stays secret. It is only shown if your object finishes in the top ' + st.honors + '.</p>' +
-        '<button class="link" type="button" data-act="login">Already joined? Log in again</button></form>';
+        '<p class="leise">Your name stays secret. It is only shown if your object finishes in the top ' + st.honors + '.</p></form>';
     }
     html += '<ol class="ablauf">' +
       '<li><div><b>Join.</b> <span>Enter your name. You get ' + st.budget + ' ' + cur + '.</span></div></li>' +
@@ -247,11 +236,10 @@
     if (mine && !G.editing) {
       return '<section class="karte mein-los"><h2>Your object</h2>' +
         '<button type="button" class="rahmen" data-act="zoom" data-id="' + mine.id + '" aria-label="Show photo bigger"><img src="' + esc(mine.thumb) + '" alt=""></button>' +
-        '<div class="schild"><div class="losnr">Number</div><div class="gross-nr">' + mine.no + '</div><h3 class="titel">' + esc(mine.title) + '</h3>' +
+        '<div class="schild"><h3 class="titel">' + esc(mine.title) + '</h3>' +
         '<p class="geheim">Your name stays secret.</p></div>' +
         (offen
-          ? '<div class="hinweis">Write <strong>' + mine.no + '</strong> on the little sign next to your object, so people can find it.</div>' +
-            '<div class="reihe" style="width:100%"><button class="knopf zweit" type="button" data-act="bearbeiten">Change photo or title</button>' +
+          ? '<div class="reihe" style="width:100%"><button class="knopf zweit" type="button" data-act="bearbeiten">Change photo or title</button>' +
             '<button class="knopf gefahr" type="button" data-act="zurueckziehen">' + (G.confirmWithdraw ? 'Really remove it?' : 'Remove') + '</button></div>' +
             '<button class="knopf" type="button" data-act="tab" data-tab="bieten">Go vote</button>'
           : '<p class="leise">Voting is closed, so your object can no longer be changed.</p>') +
@@ -284,16 +272,16 @@
     const st = cfg(), cur = esc(st.currency);
     return '<div class="stepper" data-id="' + l.id + '">' +
       '<button type="button" data-act="minus" data-id="' + l.id + '" aria-label="' + st.step + ' ' + cur + ' less">−</button>' +
-      '<input id="' + prefix + l.id + '" data-id="' + l.id + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Your ' + cur + ' for number ' +
-        l.no + '" value="' + (G.bids[l.id] || 0) + '">' +
+      '<input id="' + prefix + l.id + '" data-id="' + l.id + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Your ' + cur + ' for ' +
+        esc(l.title) + '" value="' + (G.bids[l.id] || 0) + '">' +
       '<button type="button" data-act="plus" data-id="' + l.id + '" aria-label="' + st.step + ' ' + cur + ' more">+</button></div>';
   }
 
   function losKarte(l) {
     return '<article class="los" data-id="' + l.id + '">' +
-      '<button type="button" class="rahmen" data-act="zoom" data-id="' + l.id + '" aria-label="Show number ' + l.no + ' bigger">' +
+      '<button type="button" class="rahmen" data-act="zoom" data-id="' + l.id + '" aria-label="Show ' + esc(l.title) + ' bigger">' +
         '<img src="' + esc(l.thumb) + '" alt="" loading="lazy" decoding="async"></button>' +
-      '<div class="schild"><div class="losnr">No. ' + l.no + (istNeu(l) ? ' <span class="neu">New</span>' : '') + '</div>' +
+      '<div class="schild">' + (istNeu(l) ? '<div class="losnr"><span class="neu">New</span></div>' : '') +
       '<h3 class="titel">' + esc(l.title) + '</h3>' + stepperHtml(l, 'b-') + '</div></article>';
   }
 
@@ -313,7 +301,7 @@
   function ergebnisZeile(r, cur) {
     return '<li' + (r.mine ? ' class="ich"' : '') + '><span class="platz">' + r.place + '</span>' +
       '<img src="' + esc(r.thumb) + '" alt="" loading="lazy">' +
-      '<span class="was"><b>' + esc(r.title) + '</b><span>No. ' + r.no + (r.name ? ' · by ' + esc(r.name) : '') + (r.mine ? ' · your object' : '') + '</span></span>' +
+      '<span class="was"><b>' + esc(r.title) + '</b><span>' + [r.name ? 'by ' + esc(r.name) : '', r.mine ? 'your object' : ''].filter(Boolean).join(' · ') + '</span></span>' +
       '<span class="anz">' + fmtZahl(r.coins) + ' <small>' + cur + '</small></span></li>';
   }
 
@@ -325,13 +313,13 @@
     if (!sieger.length) html += '<div class="leer"><b>Nobody gave any coins.</b>There is no winner this time.</div>';
     sieger.forEach((r) => {
       html += '<figure class="sieger"><button type="button" class="rahmen frei" data-act="zoom-erg" data-id="' + r.id + '" aria-label="Show photo bigger">' +
-        '<img src="' + esc(r.img) + '" alt="">' + A.rosette(1, 'angeheftet') + '</button><figcaption class="schild"><div class="losnr">1st place · No. ' + r.no + '</div>' +
+        '<img src="' + esc(r.img) + '" alt="">' + A.rosette(1, 'angeheftet') + '</button><figcaption class="schild"><div class="losnr">1st place</div>' +
         '<h2 class="titel">' + esc(r.title) + '</h2><p class="taler">' + A.anzahl(r.coins, st.currency) + ' from ' + A.anzahl(r.bidders, 'guests') + '</p>' +
         '<p class="von">by <b>' + esc(r.name) + '</b></p></figcaption></figure>';
     });
     const mein = res.find((r) => r.mine);
     if (mein) {
-      html += '<div class="hinweis">Your object (No. ' + mein.no + ') finished <strong>' + A.ordinal(mein.place) + '</strong> with ' +
+      html += '<div class="hinweis">Your object finished <strong>' + A.ordinal(mein.place) + '</strong> with ' +
         A.anzahl(mein.coins, st.currency) + '.</div>';
     }
     html += '<h2>All results</h2><ol class="rang">' + res.map((r) => ergebnisZeile(r, cur)).join('') + '</ol>';
@@ -467,28 +455,13 @@
       tokenSetzen(r.token);
       G.tab = 'einliefern';
       store.set('tab', 'einliefern');
-      G.karteNachLaden = true;
+      toast('Welcome, ' + r.name + '!');
       jetztLaden();
     } catch (e) {
       formFehler(e.message);
       btn.disabled = false;
     }
   }
-  async function anmelden() {
-    const nr = $('#l-nr').value.trim(), name = $('#l-name').value.trim();
-    if (!nr || !name) { formFehler('Please enter your guest number and your name.'); return; }
-    try {
-      const r = await api('POST', '/api/login', { paddle: parseInt(nr, 10), name: name });
-      tokenSetzen(r.token);
-      G.login = false;
-      G.tab = '';
-      toast('Welcome back, ' + r.name + '!');
-      jetztLaden();
-    } catch (e) {
-      formFehler(e.message);
-    }
-  }
-
   /* ---------- Einliefern ---------- */
   function bildLaden(file) {
     return new Promise((resolve, reject) => {
@@ -543,7 +516,7 @@
       const l = Object.assign(r.lot, { born: Date.now() - r.lot.ago });
       G.lots = G.lots.filter((x) => x.id !== l.id).concat([l]).sort((a, b) => a.no - b.no);
       G.rev = 0;
-      toast(warNeu ? 'Added! Your object is number ' + l.no + '.' : 'Saved.');
+      toast(warNeu ? 'Added! Now go vote for the others.' : 'Saved.');
     } catch (e) {
       toast(e.message);
       if (e.status === 401) { G.uploading = false; tokenVergessen(); return; }
@@ -593,27 +566,12 @@
       box.dataset.key = key;
       const cur = esc(cfg().currency);
       box.innerHTML = '<figure class="lb-fig"><div class="rahmen frei"><img src="' + esc(l.img) + '" alt="' + esc(l.title) + '"></div>' +
-        '<figcaption class="schild"><div class="losnr">No. ' + l.no + '</div><h2 class="titel">' + esc(l.title) + '</h2>' +
+        '<figcaption class="schild"><h2 class="titel">' + esc(l.title) + '</h2>' +
         (G.lbErg ? '<p class="taler">' + A.ordinal(l.place) + ' place · ' + fmtZahl(l.coins) + ' ' + cur + (l.name ? ' · by ' + esc(l.name) : '') + '</p>'
           : (G.st && G.st.me ? stepperHtml(l, 'lb-') : '')) +
         '</figcaption></figure>';
     }
     aktualisiereLose();
-  }
-  function zeigeKarte(neu) {
-    const me = G.st && G.st.me;
-    if (!me) return;
-    G.sheet = true; G.sheetNeu = !!neu; G.lbId = null; G.confirmLogout = false;
-    const box = $('#lb-inhalt');
-    box.dataset.key = 'karte';
-    box.innerHTML = '<div class="karten-blatt">' +
-      (neu ? '<p>Welcome, <b>' + esc(me.name) + '</b>!</p>' : '<p><b>' + esc(me.name) + '</b></p>') +
-      '<p>Your guest number</p><div class="gross-nr">' + me.paddle + '</div>' +
-      '<p>Remember your number and your name. You need them to log in on another phone.</p>' +
-      (neu ? '<button class="knopf" type="button" data-act="zu">Next: add your object</button>'
-        : '<button class="knopf zweit" type="button" data-act="abmelden" id="abmelden">Log out on this phone</button>') +
-      '</div>';
-    oeffnen();
   }
   function schliessen() {
     $('#lb').hidden = true;
@@ -639,16 +597,9 @@
       case 'tab':
         G.tab = el.dataset.tab; store.set('tab', G.tab); G.confirmWithdraw = false; schliessen(); render(); window.scrollTo(0, 0);
         break;
-      case 'login': G.login = true; render(); $('#l-nr').focus(); break;
-      case 'neu': G.login = false; render(); $('#n-name').focus(); break;
       case 'bearbeiten': G.editing = true; G.draft = null; G.draftTitle = myLot() ? myLot().title : ''; render(); break;
       case 'abbrechen': G.editing = false; G.draft = null; G.draftTitle = ''; render(); break;
       case 'zurueckziehen': zurueckziehen(); break;
-      case 'karte': zeigeKarte(false); break;
-      case 'abmelden':
-        if (!G.confirmLogout) { G.confirmLogout = true; el.textContent = 'Really log out?'; el.className = 'knopf gefahr'; }
-        else tokenVergessen('Logged out. Use your guest number and name to log back in.');
-        break;
       case 'zu': schliessen(); break;
       case 'test-neu': testWechseln(''); break;
     }
@@ -657,7 +608,6 @@
     ev.preventDefault();
     const id = ev.target.id;
     if (id === 'f-neu') registrieren();
-    else if (id === 'f-login') anmelden();
     else if (id === 'f-los') losSenden();
   });
   document.addEventListener('change', (ev) => {

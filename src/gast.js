@@ -304,7 +304,7 @@
     if (!sieger.length) html += '<div class="leer"><b>Nobody gave any coins.</b>There is no winner this time.</div>';
     sieger.forEach((r) => {
       html += '<figure class="sieger"><button type="button" class="rahmen frei" data-act="zoom-erg" data-id="' + r.id + '" aria-label="Show photo bigger">' +
-        '<img src="' + esc(r.img) + '" alt="">' + A.rosette(1, 'angeheftet') + '</button><figcaption class="schild"><div class="losnr">1st place</div>' +
+        '<img src="' + esc(r.img) + '" alt="">' + A.rosette(1, 'angeheftet') + '</button><figcaption class="sieger-text"><div class="losnr">1st place</div>' +
         '<h2 class="titel">' + esc(r.name) + '</h2><p class="taler">' + A.anzahl(r.coins, st.currency) + ' from ' + A.anzahl(r.bidders, 'guests') + '</p>' +
         '</figcaption></figure>';
     });
@@ -314,7 +314,7 @@
         A.anzahl(mein.coins, st.currency) + '.</div>';
     }
     html += '<h2>All results</h2><ol class="rang">' + res.map((r) => ergebnisZeile(r, cur)).join('') + '</ol>';
-    html += '<p class="leise">Names are only shown for the top ' + st.honors + '. Everyone else stays anonymous.</p></section>';
+    html += '</section>';
     return html;
   }
 

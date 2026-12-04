@@ -207,7 +207,7 @@
     const st = G.st, cur = esc(st.currency);
     if (st.phase === 'revealed') return viewErgebnis();
     let html = '<section class="willkommen">' + VITRINE +
-      '<h1 class="gross-titel">Ugly Sweater Contest</h1><p class="unter">Wear your ugliest sweater. Vote for your favorite. The most ' + cur + ' wins.</p>';
+      '<h1 class="gross-titel">Ugly Sweater Contest</h1>';
     if (st.phase !== 'open') {
       html += '<div class="banner">Voting is closed. Results coming soon!</div>';
     } else {
@@ -218,12 +218,7 @@
         '<button class="knopf zweit" type="submit" data-weg="bieten">I just want to vote</button>' +
         '<p class="leise">Your name stays secret. It is only shown if your sweater finishes in the top ' + st.honors + '.</p></form>';
     }
-    html += '<ol class="ablauf">' +
-      '<li><div><b>Join.</b> <span>Enter your name. You get ' + st.budget + ' ' + cur + '.</span></div></li>' +
-      '<li><div><b>Wearing one? Add it.</b> <span>Take a photo of your sweater. Not wearing one? Just vote.</span></div></li>' +
-      '<li><div><b>Vote.</b> <span>Give your ' + cur + ' to the sweaters you like most. You can change your votes until the end.</span></div></li>' +
-      '<li><div><b>Results ' + A.fmtZuschlag(st.closeAt) + '.</b> <span>The sweater with the most ' + cur + ' wins.</span></div></li>' +
-      '</ol></section>';
+    html += '</section>';
     return html;
   }
 

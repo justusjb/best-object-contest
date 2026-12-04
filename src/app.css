@@ -14,7 +14,9 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+/* no double-tap zoom when tapping + quickly; pinch zoom still works */
+button, a, input, label, select { touch-action: manipulation; }
 body { margin: 0; min-height: 100vh; color: var(--text); font: 16px/1.5 var(--sans); background: var(--wand-tief); overflow-x: clip; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1;
   background: radial-gradient(130% 70% at 50% -10%, #6c2030 0%, var(--wand) 46%, var(--wand-tief) 100%); }

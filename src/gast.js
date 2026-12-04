@@ -236,7 +236,7 @@
     if (mine && !G.editing) {
       return '<section class="karte mein-los"><h2>Your sweater</h2>' +
         '<button type="button" class="rahmen" data-act="zoom" data-id="' + mine.id + '" aria-label="Show photo bigger"><img src="' + esc(mine.thumb) + '" alt=""></button>' +
-        '<div class="schild"><p class="geheim">Your name stays secret.</p></div>' +
+        '<p class="leise">Your name stays secret.</p>' +
         (offen
           ? '<div class="reihe" style="width:100%"><button class="knopf zweit" type="button" data-act="bearbeiten">Change photo</button>' +
             '<button class="knopf gefahr" type="button" data-act="zurueckziehen">' + (G.confirmWithdraw ? 'Really remove it?' : 'Remove') + '</button></div>' +
